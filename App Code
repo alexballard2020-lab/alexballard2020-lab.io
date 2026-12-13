@@ -1,0 +1,1115 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101014">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panel">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Panel — Your Image Library</title>
+<style>
+:root {
+  --bg:#101014;
+  --surface:#19191f;
+  --surface2:#222229;
+  --text:#f4f4f6;
+  --muted:#9999a6;
+  --accent:#a78bfa;
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --bar:calc(56px + var(--sat));
+}
+*{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,system-ui,Arial,sans-serif;
+  overscroll-behavior-y:none;
+}
+button,.card,.dir-opt{touch-action:manipulation}
+header{
+  height:calc(68px + var(--sat));padding:var(--sat) max(6%,env(safe-area-inset-right)) 0 max(6%,env(safe-area-inset-left));display:flex;
+  align-items:center;justify-content:space-between;
+  border-bottom:1px solid #292930;
+  position:sticky;top:0;background:#101014ed;
+  backdrop-filter:blur(15px);z-index:5;
+}
+.logo{font-size:23px;font-weight:800;letter-spacing:-1px}
+.logo span{color:var(--accent)}
+nav{display:flex;gap:22px;align-items:center}
+button{
+  border:0;cursor:pointer;border-radius:9px;
+  padding:11px 16px;font-weight:650;font-family:inherit;
+}
+.primary{background:var(--accent);color:#17121f}
+.secondary{background:var(--surface2);color:white}
+nav button{background:none;color:var(--muted)}
+main{max-width:1200px;margin:auto;padding:48px 25px calc(48px + var(--sab))}
+.hero{margin-bottom:36px}
+.hero h1{font-size:clamp(30px,5vw,45px);margin:0 0 10px}
+.hero p{color:var(--muted);margin:0}
+.toolbar{
+ display:flex;gap:12px;flex-wrap:wrap;
+ justify-content:space-between;margin-bottom:24px
+}
+input[type=text]{
+ background:var(--surface);border:1px solid #35353e;
+ color:white;padding:13px;border-radius:9px;
+ outline:none;min-width:180px;font-size:16px;font-family:inherit
+}
+.drop{
+ border:2px dashed #42414f;border-radius:15px;
+ background:#191820;padding:35px;text-align:center;
+ margin-bottom:30px;transition:.2s;
+}
+.drop.active{border-color:var(--accent);background:#29213b}
+.drop h3{margin:0 0 8px}
+.drop p{color:var(--muted);font-size:14px}
+.grid{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+ gap:22px
+}
+.card{
+ background:var(--surface);border:1px solid #292930;
+ border-radius:12px;overflow:hidden;cursor:pointer;
+ transition:transform .2s,border-color .2s;
+}
+.card:hover{transform:translateY(-4px);border-color:var(--accent)}
+.card.drop-target{
+ border-color:var(--accent);transform:translateY(-4px) scale(1.03);
+ box-shadow:0 0 0 3px #a78bfa55;
+}
+.card{position:relative}
+.del-btn{
+ position:absolute;top:8px;right:8px;width:34px;height:34px;padding:0;
+ border-radius:50%;background:#000000a6;color:#fff;font-size:14px;
+ line-height:34px;backdrop-filter:blur(4px);
+}
+.del-btn:hover{background:#e5484d}
+.cover{height:255px;background:#24242c;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover}
+.card-info{padding:14px}
+.card-info h3{margin:0 0 5px;font-size:16px}
+.card-info p{margin:0;color:var(--muted);font-size:13px}
+.empty{text-align:center;color:var(--muted);padding:65px 10px}
+.hidden{display:none!important}
+
+/* ---------- Reader ---------- */
+#reader{
+ position:fixed;inset:0;background:#08080a;
+ z-index:20;display:flex;flex-direction:column;
+}
+.reader-bar{
+ flex:none;height:var(--bar);background:#151519;
+ display:flex;justify-content:space-between;
+ align-items:center;padding:var(--sat) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));z-index:2;
+ gap:10px;border-bottom:1px solid #22222a;
+}
+.reader-bar h3{
+ margin:0;font-size:15px;flex:1;min-width:0;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.reader-bar button,.reader-bar select{font-size:13px}
+.reader-bar button{padding:8px 11px;white-space:nowrap}
+.reader-bar select{
+ background:#292932;color:white;border:0;border-radius:9px;
+ padding:8px 6px;font-family:inherit;font-weight:650;cursor:pointer;
+}
+.controls{display:flex;gap:6px;align-items:center}
+#pageInfo{color:var(--muted);font-size:13px;white-space:nowrap;padding:0 4px}
+.icon-btn{background:#292932;color:white}
+.icon-btn.on{background:var(--accent);color:#17121f}
+#stage{flex:1;min-height:0;overflow:auto;position:relative;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;user-select:none;-webkit-user-select:none}
+#stage img{-webkit-touch-callout:none}
+
+.reader-images{position:relative;margin:0 auto}
+.page{display:flex;justify-content:center;align-items:center}
+.page img{display:block;flex:0 1 auto;min-width:0}
+
+/* Direction: right-to-left puts the first image of a spread on the right */
+.reader-images.dir-rtl .page{flex-direction:row-reverse}
+
+/* Paged modes show one page (or spread) at a time. The other pages stay
+   rendered (just invisible) so their images are already decoded and
+   turning a page never flickers. */
+.reader-images.paged{overflow:hidden}
+.reader-images.paged .page{
+ position:absolute;top:0;left:0;right:0;
+ visibility:hidden;pointer-events:none;
+}
+.reader-images.paged .page.current{
+ position:relative;visibility:visible;pointer-events:auto;
+}
+
+/* Fit width */
+.reader-images.fit-w{max-width:1000px}
+.reader-images.fit-w.double{max-width:1800px}
+.reader-images.fit-w .page{align-items:flex-start}
+.reader-images.fit-w .page img{width:100%;height:auto}
+.reader-images.fit-w.double .page img{width:50%}
+
+/* Fit height: every page/spread fills the visible height */
+.reader-images.fit-h .page{height:calc(100vh - var(--bar) - var(--sab));height:calc(100dvh - var(--bar) - var(--sab))}
+.reader-images.fit-h .page img{height:100%;width:auto;max-width:100%;object-fit:contain}
+.reader-images.fit-h.double .page img{max-width:50%}
+
+.reader-footer{text-align:center;padding:35px 35px calc(35px + var(--sab));color:var(--muted)}
+
+/* Loading overlay inside the reader */
+#loading{
+ position:absolute;left:0;right:0;bottom:0;top:var(--bar);
+ background:#08080a;z-index:3;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:14px;color:var(--muted);font-size:14px;
+}
+.loading-track{width:min(260px,70vw);height:5px;border-radius:5px;background:#24242c;overflow:hidden}
+.loading-fill{height:100%;width:0;background:var(--accent);transition:width .15s}
+
+/* Upload progress toast */
+#toast{
+ position:fixed;left:50%;bottom:calc(24px + var(--sab));transform:translateX(-50%);
+ background:var(--surface2);border:1px solid #35353e;color:var(--text);
+ padding:12px 18px;border-radius:12px;font-size:14px;z-index:40;
+ box-shadow:0 8px 30px #0008;max-width:90vw;
+}
+#fileInput{display:none}
+
+/* ---------- Generic dialog ---------- */
+#dialog{z-index:50}
+#dialog .modal-box{max-width:380px}
+.dialog-input{width:100%;margin-bottom:18px}
+.dialog-actions{display:flex;gap:10px}
+.modal-box .dialog-actions button{flex:1;width:auto}
+.danger{background:#e5484d;color:#fff}
+.touch-only{display:none}
+@media (hover:none) and (pointer:coarse){
+ .desk-only{display:none}
+ .touch-only{display:inline}
+}
+
+/* ---------- Open dialog ---------- */
+.modal{
+ position:fixed;inset:0;background:#000000b3;z-index:30;
+ display:flex;align-items:center;justify-content:center;
+ padding:16px;backdrop-filter:blur(4px);
+}
+.modal-box{
+ background:var(--surface);border:1px solid #35353e;border-radius:16px;
+ padding:24px;width:100%;max-width:460px;max-height:100%;overflow:auto;
+}
+.modal-box h3{margin:0 0 4px;font-size:20px}
+.modal-box>p{margin:0 0 18px;color:var(--muted);font-size:14px}
+.dir-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.dir-opt{
+ background:var(--surface2);color:var(--text);border:2px solid transparent;
+ padding:14px 6px;display:flex;flex-direction:column;align-items:center;
+ gap:6px;border-radius:12px;font-size:13px;
+}
+.dir-opt .arrow{font-size:26px;color:var(--accent);line-height:1}
+.dir-opt small{color:var(--muted);font-weight:500;font-size:11px;text-align:center}
+.dir-opt:hover{border-color:var(--accent)}
+.dir-opt.sel{border-color:#6d5bb3;background:#2a2540}
+.opt-row{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:12px;margin-bottom:12px;font-size:14px;
+}
+.seg{display:flex;background:var(--surface2);border-radius:9px;padding:3px}
+.seg button{background:none;color:var(--muted);padding:7px 12px;font-size:13px;border-radius:7px}
+.seg button.on{background:var(--accent);color:#17121f}
+.check{
+ display:flex;gap:8px;align-items:center;color:var(--muted);
+ font-size:13px;margin:4px 0 18px;cursor:pointer;
+}
+.modal-box .secondary{width:100%}
+
+@media(max-width:600px){
+ main{padding:30px 16px}
+ header{padding:var(--sat) 16px 0}
+ nav{gap:5px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .cover{height:205px}
+ .reader-bar{padding:var(--sat) 8px 0;gap:6px}
+ .reader-bar h3,#fsBtn{display:none}
+ .reader-bar button{padding:8px 9px}
+ #backBtn{margin-right:auto}
+ .dir-opt{padding:12px 4px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">PANEL<span>.</span></div>
+ <nav>
+  <button onclick="showLibrary()">Library</button>
+  <button onclick="document.getElementById('fileInput').click()" class="primary">+ Upload</button>
+ </nav>
+</header>
+
+<main id="library">
+ <section class="hero">
+  <h1>Your personal image library.</h1>
+  <p>Upload, organize and enjoy your favorite image collections.</p>
+ </section>
+
+ <section class="drop" id="drop">
+  <h3><span class="desk-only">Drop your images here</span><span class="touch-only">Add your images</span></h3>
+  <p>Upload JPG, PNG, WEBP, GIF and other browser-supported images.</p>
+  <button class="primary" onclick="document.getElementById('fileInput').click()">
+   Choose images
+  </button>
+  <input id="fileInput" type="file" accept="image/*" multiple>
+ </section>
+
+ <div class="toolbar">
+  <div>
+   <h2 style="margin:0 0 5px">My Library</h2>
+   <span style="color:var(--muted);font-size:13px" id="count">0 collections</span>
+  </div>
+  <input id="search" type="text" placeholder="Search collections..." oninput="render()">
+ </div>
+
+ <div class="grid" id="grid"></div>
+ <div class="empty hidden" id="empty">
+  <div style="font-size:35px">▧</div>
+  <h3>Your library is empty</h3>
+  <p>Upload some images to create your first collection.</p>
+ </div>
+</main>
+
+<!-- Reading options, shown when a collection is opened -->
+<div id="openModal" class="modal hidden">
+ <div class="modal-box">
+  <h3 id="modalTitle">Open collection</h3>
+  <p>Choose a reading direction to start.</p>
+
+  <div class="dir-options">
+   <button class="dir-opt" data-dir="ltr">
+    <span class="arrow">→</span><b>Left to right</b><small>Turn pages sideways</small>
+   </button>
+   <button class="dir-opt" data-dir="ttb">
+    <span class="arrow">↓</span><b>Top to bottom</b><small>Continuous scroll</small>
+   </button>
+   <button class="dir-opt" data-dir="rtl">
+    <span class="arrow">←</span><b>Right to left</b><small>Manga style</small>
+   </button>
+  </div>
+
+  <div class="opt-row">
+   <span>Layout</span>
+   <div class="seg" id="segPages">
+    <button data-v="1">1 page</button>
+    <button data-v="2">2 pages</button>
+   </div>
+  </div>
+  <div class="opt-row">
+   <span>Fit</span>
+   <div class="seg" id="segFit">
+    <button data-v="auto">Auto</button>
+    <button data-v="width">Width</button>
+    <button data-v="height">Height</button>
+   </div>
+  </div>
+  <label class="check">
+   <input type="checkbox" id="coverChk">
+   Show the first image on its own in 2-page layout
+  </label>
+
+  <button class="secondary" onclick="closeModal()">Cancel</button>
+ </div>
+</div>
+
+<section id="reader" class="hidden">
+ <div class="reader-bar">
+  <button class="icon-btn" id="backBtn" onclick="closeReader()">← Back</button>
+  <h3 id="readerTitle">Collection</h3>
+  <div class="controls">
+   <span id="pageInfo"></span>
+   <button class="icon-btn" id="dirBtn" title="Reading direction" onclick="cycleDir()">→</button>
+   <button class="icon-btn" id="pagesBtn" title="1 or 2 pages" onclick="togglePages()">1 pg</button>
+   <button class="icon-btn" id="coverBtn" title="Show first image alone" onclick="toggleCover()">Cover</button>
+   <button class="icon-btn" id="fitBtn" title="Fit to width or height" onclick="cycleFit()">Fit</button>
+   <button class="icon-btn" id="fsBtn" onclick="toggleFullscreen()">⛶</button>
+  </div>
+ </div>
+ <div id="stage">
+  <div id="readerImages" class="reader-images"></div>
+  <div class="reader-footer" id="readerFooter">End of collection</div>
+ </div>
+ <div id="loading" class="hidden">
+  <div id="loadingText">Loading images…</div>
+  <div class="loading-track"><div class="loading-fill" id="loadingFill"></div></div>
+ </div>
+</section>
+
+<div id="toast" class="hidden"></div>
+
+<div id="dialog" class="modal hidden">
+ <div class="modal-box">
+  <h3 id="dialogTitle"></h3>
+  <p id="dialogMsg"></p>
+  <input id="dialogInput" type="text" class="dialog-input" maxlength="80">
+  <div class="dialog-actions">
+   <button class="secondary" id="dialogCancel">Cancel</button>
+   <button class="primary" id="dialogOk">OK</button>
+  </div>
+ </div>
+</div>
+
+<script>
+let collections = [];
+let activeCollection = null;
+let pendingId = null;
+let pages = [];
+let curPage = 0;
+
+const STORE_KEY = 'panel-reader-settings';
+const settings = {dir:'ltr', pages:1, fit:'auto', cover:true};
+try{
+ const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+ if(['ltr','ttb','rtl'].includes(saved.dir)) settings.dir = saved.dir;
+ if([1,2].includes(saved.pages)) settings.pages = saved.pages;
+ if(['auto','width','height'].includes(saved.fit)) settings.fit = saved.fit;
+ if(typeof saved.cover === 'boolean') settings.cover = saved.cover;
+}catch(e){}
+function saveSettings(){
+ try{localStorage.setItem(STORE_KEY, JSON.stringify(settings))}catch(e){}
+}
+
+/* ---------- On-device storage (IndexedDB) ----------
+   Collections are saved with their image data so the library is
+   still there next time the app opens, and works offline. */
+let dbPromise = null;
+function getDB(){
+ if(dbPromise) return dbPromise;
+ dbPromise = new Promise((resolve,reject)=>{
+  if(!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+  const req = indexedDB.open('panel-db', 1);
+  req.onupgradeneeded = ()=>req.result.createObjectStore('collections',{keyPath:'id'});
+  req.onsuccess = ()=>resolve(req.result);
+  req.onerror = ()=>reject(req.error);
+ });
+ return dbPromise;
+}
+function idbRun(mode, fn){
+ return getDB().then(db=>new Promise((resolve,reject)=>{
+  const tx = db.transaction('collections', mode);
+  const req = fn(tx.objectStore('collections'));
+  tx.oncomplete = ()=>resolve(req ? req.result : undefined);
+  tx.onerror = tx.onabort = ()=>reject(tx.error);
+ }));
+}
+let persistAsked = false;
+async function saveCollection(c){
+ try{
+  await idbRun('readwrite', s=>s.put({
+   id:c.id, title:c.title, created:c.created,
+   files:c.files.map(f=>({name:f.name, blob:f.blob}))
+  }));
+  if(!persistAsked){ persistAsked = true; navigator.storage?.persist?.(); }
+ }catch(e){
+  showToast('Couldn’t save to this device — storage may be full', 5000);
+ }
+}
+async function removeSaved(id){
+ try{ await idbRun('readwrite', s=>s.delete(id)); }catch(e){}
+}
+async function loadLibrary(){
+ try{
+  const rows = await idbRun('readonly', s=>s.getAll());
+  rows.sort((a,b)=>(b.created||0)-(a.created||0));
+  collections = rows.filter(r=>r.files && r.files.length).map(r=>({
+   id:r.id, title:r.title, created:r.created,
+   files:r.files.map(f=>({name:f.name, blob:f.blob, url:URL.createObjectURL(f.blob)}))
+  }));
+ }catch(e){}
+ render();
+}
+function deleteCollection(id){
+ const c = collections.find(c=>c.id===id);
+ if(!c) return;
+ c.files.forEach(f=>URL.revokeObjectURL(f.url));
+ collections = collections.filter(x=>x.id!==id);
+ removeSaved(id);
+ render();
+ showToast('Deleted “'+c.title+'”', 2500);
+}
+
+/* ---------- In-app dialogs (replace prompt/confirm) ---------- */
+function dialog({title, message='', input=false, value='', ok='OK', danger=false}){
+ return new Promise(resolve=>{
+  const m = document.getElementById('dialog');
+  const inp = document.getElementById('dialogInput');
+  const okBtn = document.getElementById('dialogOk');
+  const cancelBtn = document.getElementById('dialogCancel');
+  document.getElementById('dialogTitle').textContent = title;
+  const msg = document.getElementById('dialogMsg');
+  msg.textContent = message;
+  msg.classList.toggle('hidden', !message);
+  inp.classList.toggle('hidden', !input);
+  inp.value = value;
+  okBtn.textContent = ok;
+  okBtn.className = danger ? 'danger' : 'primary';
+  m.classList.remove('hidden');
+  if(input) setTimeout(()=>{ inp.focus(); inp.select(); }, 30);
+
+  const finish = v=>{
+   m.classList.add('hidden');
+   okBtn.onclick = cancelBtn.onclick = m.onclick = inp.onkeydown = null;
+   resolve(v);
+  };
+  okBtn.onclick = ()=>finish(input ? inp.value : true);
+  cancelBtn.onclick = ()=>finish(input ? null : false);
+  m.onclick = e=>{ if(e.target === m) cancelBtn.onclick(); };
+  inp.onkeydown = e=>{
+   if(e.key === 'Enter'){ e.preventDefault(); okBtn.onclick(); }
+  };
+ });
+}
+
+const fileInput = document.getElementById('fileInput');
+const drop = document.getElementById('drop');
+const stage = document.getElementById('stage');
+const container = document.getElementById('readerImages');
+const modal = document.getElementById('openModal');
+
+/* ---------- Long image splitting ----------
+   Each image is scaled to PAGE_W wide, then its height is divided by
+   PAGE_H. The rounded answer is the number of pages, and the image is
+   cut into that many equal pieces (so no padding and no thin leftover
+   sliver). Pages come out 1337 wide and about 1920 tall; they are only
+   exactly 1920 when the length divides evenly. An image whose answer
+   rounds to 1 is left untouched. */
+const PAGE_W = 1337;
+const PAGE_H = 1920;
+
+function singleEntry(file){
+ return [{name:file.name, blob:file, url:URL.createObjectURL(file)}];
+}
+
+function canvasToBlob(canvas){
+ return new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.92));
+}
+
+async function splitImage(file){
+ // Animated / vector formats are never re-encoded
+ if(file.type === 'image/gif' || file.type === 'image/svg+xml') return singleEntry(file);
+
+ let bitmap;
+ try{
+  bitmap = await createImageBitmap(file);
+ }catch(e){
+  return singleEntry(file);
+ }
+
+ const scale = PAGE_W / bitmap.width;
+ const scaledH = bitmap.height * scale;
+ const count = Math.round(scaledH / PAGE_H);
+ if(count < 2){
+  bitmap.close();
+  return singleEntry(file);
+ }
+
+ const canvas = document.createElement('canvas');
+ canvas.width = PAGE_W;
+ const out = [];
+
+ for(let i = 0; i < count; i++){
+  const sy0 = Math.round(i * bitmap.height / count);
+  const sy1 = Math.round((i+1) * bitmap.height / count);
+  const sh = Math.max(1, sy1 - sy0);
+  const destH = Math.max(1, Math.round(sh * scale));
+
+  canvas.height = destH; // also clears the canvas
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bitmap, 0, sy0, bitmap.width, sh, 0, 0, PAGE_W, destH);
+
+  const blob = await canvasToBlob(canvas);
+  out.push({
+   name:`${file.name} (part ${i+1}/${count})`,
+   blob,
+   url:URL.createObjectURL(blob)
+  });
+ }
+
+ bitmap.close();
+ return out;
+}
+
+let toastTimer = null;
+function showToast(text, autoHideMs){
+ const t = document.getElementById('toast');
+ t.textContent = text;
+ t.classList.remove('hidden');
+ clearTimeout(toastTimer);
+ if(autoHideMs) toastTimer = setTimeout(()=>t.classList.add('hidden'), autoHideMs);
+}
+
+async function prepareEntries(images){
+ const entries = [];
+ let done = 0;
+ for(const file of images){
+  showToast('Preparing images… '+done+' / '+images.length);
+  try{
+   entries.push(...await splitImage(file));
+  }catch(e){
+   entries.push(...singleEntry(file));
+  }
+  done++;
+ }
+ return entries;
+}
+
+/* Drop images onto an existing collection card to append them */
+async function addToCollection(id, files){
+ const images = Array.from(files).filter(f => f.type.startsWith('image/'));
+ if(!images.length) return;
+ const target = collections.find(c=>c.id===id);
+ if(!target) return;
+
+ const entries = await prepareEntries(images);
+ target.files.push(...entries);
+ render();
+ saveCollection(target);
+ showToast('Added '+entries.length+' page'+(entries.length===1?'':'s')+' to “'+target.title+'”', 3500);
+}
+
+async function addFiles(files){
+ const images = Array.from(files).filter(f => f.type.startsWith('image/'));
+ if(!images.length) return;
+
+ const title = await dialog({title:'Name your collection', input:true, value:'My Collection', ok:'Create'});
+ if(title === null) return;
+
+ const entries = await prepareEntries(images);
+
+ const created = {
+  id:Date.now()+Math.random(),
+  created:Date.now(),
+  title:title.trim() || "Untitled Collection",
+  files:entries
+ };
+ collections.unshift(created);
+ render();
+ saveCollection(created);
+
+ const extra = entries.length - images.length;
+ showToast(extra > 0
+  ? 'Added — '+extra+' extra page'+(extra===1?'':'s')+' from splitting long images'
+  : 'Collection added', 3500);
+}
+
+fileInput.addEventListener('change',e=>{
+ addFiles(e.target.files);
+ fileInput.value='';
+});
+
+drop.addEventListener('dragover',e=>{
+ e.preventDefault();
+ drop.classList.add('active');
+});
+drop.addEventListener('dragleave',()=>{
+ drop.classList.remove('active');
+});
+drop.addEventListener('drop',e=>{
+ e.preventDefault();
+ drop.classList.remove('active');
+ addFiles(e.dataTransfer.files);
+});
+
+// A stray drop anywhere else shouldn't make the browser open the image
+['dragover','drop'].forEach(type=>{
+ window.addEventListener(type,e=>{
+  if(Array.from(e.dataTransfer?.types||[]).includes('Files')) e.preventDefault();
+ });
+});
+
+function render(){
+ const grid=document.getElementById('grid');
+ const query=document.getElementById('search').value.toLowerCase();
+ const filtered=collections.filter(c=>c.title.toLowerCase().includes(query));
+
+ document.getElementById('count').textContent=
+  collections.length+' collection'+(collections.length===1?'':'s');
+
+ grid.innerHTML='';
+ document.getElementById('empty').classList.toggle('hidden',filtered.length>0);
+
+ filtered.forEach(c=>{
+  const card=document.createElement('article');
+  card.className='card';
+
+  const cover=document.createElement('div');
+  cover.className='cover';
+  const img=document.createElement('img');
+  img.src=c.files[0].url;
+  cover.appendChild(img);
+
+  const info=document.createElement('div');
+  info.className='card-info';
+  const heading=document.createElement('h3');
+  heading.textContent=c.title;
+  const description=document.createElement('p');
+  description.textContent=c.files.length+(c.files.length===1?' page':' pages');
+
+  info.append(heading,description);
+
+  const del=document.createElement('button');
+  del.type='button';
+  del.className='del-btn';
+  del.textContent='✕';
+  del.setAttribute('aria-label','Delete '+c.title);
+  del.onclick=async e=>{
+   e.stopPropagation();
+   const yes=await dialog({
+    title:'Delete “'+c.title+'”?',
+    message:'This removes the collection and its images from this device.',
+    ok:'Delete', danger:true
+   });
+   if(yes) deleteCollection(c.id);
+  };
+
+  card.append(cover,info,del);
+  card.onclick=()=>openModal(c.id);
+
+  const hasFiles=e=>Array.from(e.dataTransfer?.types||[]).includes('Files');
+  card.addEventListener('dragover',e=>{
+   if(!hasFiles(e)) return;
+   e.preventDefault();
+   e.dataTransfer.dropEffect='copy';
+   card.classList.add('drop-target');
+  });
+  card.addEventListener('dragleave',e=>{
+   if(!card.contains(e.relatedTarget)) card.classList.remove('drop-target');
+  });
+  card.addEventListener('drop',e=>{
+   if(!hasFiles(e)) return;
+   e.preventDefault();
+   e.stopPropagation();
+   card.classList.remove('drop-target');
+   addToCollection(c.id,e.dataTransfer.files);
+  });
+
+  grid.appendChild(card);
+ });
+}
+
+/* ---------- Open dialog ---------- */
+function openModal(id){
+ const c = collections.find(c=>c.id===id);
+ if(!c) return;
+ pendingId = id;
+ document.getElementById('modalTitle').textContent = c.title;
+ syncModal();
+ modal.classList.remove('hidden');
+}
+
+function closeModal(){
+ modal.classList.add('hidden');
+ pendingId = null;
+}
+
+function syncModal(){
+ modal.querySelectorAll('.dir-opt').forEach(b=>
+  b.classList.toggle('sel', b.dataset.dir === settings.dir));
+ document.querySelectorAll('#segPages button').forEach(b=>
+  b.classList.toggle('on', Number(b.dataset.v) === settings.pages));
+ document.querySelectorAll('#segFit button').forEach(b=>
+  b.classList.toggle('on', b.dataset.v === settings.fit));
+ document.getElementById('coverChk').checked = settings.cover;
+}
+
+modal.querySelectorAll('.dir-opt').forEach(b=>{
+ b.addEventListener('click',()=>{
+  settings.dir = b.dataset.dir;
+  saveSettings();
+  const id = pendingId;
+  closeModal();
+  openReader(id);
+ });
+});
+document.querySelectorAll('#segPages button').forEach(b=>{
+ b.addEventListener('click',()=>{
+  settings.pages = Number(b.dataset.v);
+  saveSettings(); syncModal();
+ });
+});
+document.querySelectorAll('#segFit button').forEach(b=>{
+ b.addEventListener('click',()=>{
+  settings.fit = b.dataset.v;
+  saveSettings(); syncModal();
+ });
+});
+document.getElementById('coverChk').addEventListener('change',e=>{
+ settings.cover = e.target.checked;
+ saveSettings();
+});
+modal.addEventListener('click',e=>{
+ if(e.target === modal) closeModal();
+});
+
+/* ---------- Reader ---------- */
+function effectiveFit(){
+ if(settings.fit !== 'auto') return settings.fit;
+ return settings.dir === 'ttb' ? 'width' : 'height';
+}
+
+function buildPages(files){
+ const out = [];
+ if(settings.pages === 2){
+  let i = 0;
+  if(settings.cover && files.length){
+   out.push({start:0, files:[files[0]]});
+   i = 1;
+  }
+  for(; i < files.length; i += 2){
+   out.push({start:i, files:files.slice(i, i+2)});
+  }
+ }else{
+  files.forEach((f,k)=>out.push({start:k, files:[f]}));
+ }
+ return out;
+}
+
+function openReader(id){
+ activeCollection = collections.find(c=>c.id===id);
+ if(!activeCollection) return;
+
+ document.getElementById('readerTitle').textContent = activeCollection.title;
+ document.getElementById('reader').classList.remove('hidden');
+ document.body.style.overflow = 'hidden';
+ if(!(history.state && history.state.reader)) history.pushState({reader:true}, '');
+ buildReader(0);
+}
+
+/* Decode every image up front (a few at a time) so nothing has to load
+   or decode while you are flipping pages. A progress overlay only
+   appears if this takes a noticeable moment. */
+let buildToken = 0;
+async function preloadImages(imgs, token){
+ const total = imgs.length;
+ const overlay = document.getElementById('loading');
+ const fill = document.getElementById('loadingFill');
+ const text = document.getElementById('loadingText');
+ let done = 0;
+ const update = ()=>{
+  fill.style.width = (total ? done/total*100 : 100)+'%';
+  text.textContent = 'Loading images… '+done+' / '+total;
+ };
+ update();
+ const timer = setTimeout(()=>{
+  if(token === buildToken && done < total) overlay.classList.remove('hidden');
+ }, 150);
+
+ let next = 0;
+ async function worker(){
+  while(next < total){
+   const img = imgs[next++];
+   try{
+    if(img.decode) await img.decode();
+   }catch(e){ /* broken image: ignore and keep going */ }
+   done++;
+   if(token === buildToken) update();
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(6,total)}, worker));
+
+ clearTimeout(timer);
+ if(token === buildToken) overlay.classList.add('hidden');
+}
+
+function buildReader(imageIndex){
+ const token = ++buildToken;
+ const paged = settings.dir !== 'ttb';
+ pages = buildPages(activeCollection.files);
+
+ container.className = 'reader-images dir-'+settings.dir
+  +' fit-'+(effectiveFit()==='width'?'w':'h')
+  +(settings.pages===2?' double':'')
+  +(paged?' paged':'');
+ container.innerHTML = '';
+
+ pages.forEach(p=>{
+  const page = document.createElement('div');
+  page.className = 'page';
+  p.files.forEach(file=>{
+   const img = document.createElement('img');
+   img.src = file.url;
+   img.alt = file.name;
+   img.decoding = 'async';
+   img.loading = 'eager';
+   img.draggable = false;
+   page.appendChild(img);
+  });
+  container.appendChild(page);
+ });
+
+ document.getElementById('readerFooter').classList.toggle('hidden', paged);
+ syncBar();
+
+ let target = 0;
+ pages.forEach((p,i)=>{ if(p.start <= imageIndex) target = i; });
+ showPage(target);
+
+ // Long top-to-bottom strips change height as images decode, so
+ // re-align to the target page once everything is ready.
+ preloadImages(Array.from(container.querySelectorAll('img')), token).then(()=>{
+  if(token === buildToken && !paged) showPage(target);
+ });
+}
+
+function syncBar(){
+ document.getElementById('dirBtn').textContent = {ltr:'→ LTR', ttb:'↓ Scroll', rtl:'← RTL'}[settings.dir];
+ const pagesBtn = document.getElementById('pagesBtn');
+ pagesBtn.textContent = settings.pages === 2 ? '2 pg' : '1 pg';
+ pagesBtn.classList.toggle('on', settings.pages === 2);
+ const coverBtn = document.getElementById('coverBtn');
+ coverBtn.classList.toggle('hidden', settings.pages !== 2);
+ coverBtn.classList.toggle('on', settings.cover);
+ const fitLabel = {auto:'Auto', width:'Width', height:'Height'}[settings.fit];
+ document.getElementById('fitBtn').textContent = 'Fit: '+fitLabel;
+}
+
+function showPage(n){
+ if(!pages.length) return;
+ n = Math.max(0, Math.min(pages.length-1, n));
+ curPage = n;
+ const els = container.children;
+
+ if(settings.dir === 'ttb'){
+  stage.scrollTop = els[n].offsetTop;
+ }else{
+  for(let i=0;i<els.length;i++) els[i].classList.toggle('current', i===n);
+  stage.scrollTop = 0;
+  stage.scrollLeft = 0;
+ }
+ updatePageInfo();
+}
+
+function updatePageInfo(){
+ const p = pages[curPage];
+ if(!p){ document.getElementById('pageInfo').textContent=''; return; }
+ const total = activeCollection.files.length;
+ const first = p.start + 1;
+ const last = p.start + p.files.length;
+ document.getElementById('pageInfo').textContent =
+  (last>first ? first+'–'+last : first)+' / '+total;
+}
+
+/* Navigation: "left" and "right" are screen directions, so RTL
+   reading makes the left side go forward. */
+function goNext(){ showPage(curPage+1); }
+function goPrev(){ showPage(curPage-1); }
+function goLeft(){ settings.dir==='rtl' ? goNext() : goPrev(); }
+function goRight(){ settings.dir==='rtl' ? goPrev() : goNext(); }
+
+stage.addEventListener('click',e=>{
+ if(settings.dir === 'ttb') return;
+ const r = stage.getBoundingClientRect();
+ const x = (e.clientX - r.left) / r.width;
+ if(x < 0.35) goLeft();
+ else if(x > 0.65) goRight();
+});
+
+let touchX = 0, touchY = 0;
+stage.addEventListener('touchstart',e=>{
+ touchX = e.changedTouches[0].clientX;
+ touchY = e.changedTouches[0].clientY;
+},{passive:true});
+stage.addEventListener('touchend',e=>{
+ if(settings.dir === 'ttb') return;
+ const dx = e.changedTouches[0].clientX - touchX;
+ const dy = e.changedTouches[0].clientY - touchY;
+ if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)*1.5){
+  dx > 0 ? goLeft() : goRight();
+ }
+},{passive:true});
+
+let scrollTicking = false;
+stage.addEventListener('scroll',()=>{
+ if(settings.dir !== 'ttb' || scrollTicking) return;
+ scrollTicking = true;
+ requestAnimationFrame(()=>{
+  scrollTicking = false;
+  const y = stage.scrollTop + stage.clientHeight*0.35;
+  const els = container.children;
+  let n = 0;
+  for(let i=0;i<els.length;i++){
+   if(els[i].offsetTop <= y) n = i; else break;
+  }
+  curPage = n;
+  updatePageInfo();
+ });
+});
+
+/* Changing settings while reading keeps your place */
+function reflow(){
+ const idx = pages[curPage] ? pages[curPage].start : 0;
+ saveSettings();
+ buildReader(idx);
+}
+function cycleDir(){
+ const order = ['ltr','ttb','rtl'];
+ settings.dir = order[(order.indexOf(settings.dir)+1) % order.length];
+ reflow();
+}
+function togglePages(){
+ settings.pages = settings.pages === 2 ? 1 : 2;
+ reflow();
+}
+function toggleCover(){
+ settings.cover = !settings.cover;
+ reflow();
+}
+function cycleFit(){
+ const order = ['auto','width','height'];
+ settings.fit = order[(order.indexOf(settings.fit)+1) % order.length];
+ reflow();
+}
+
+/* The phone's back button/gesture closes the reader instead of leaving the app */
+function closeReader(){
+ if(history.state && history.state.reader) history.back();
+ else hideReader();
+}
+window.addEventListener('popstate', ()=>hideReader());
+
+function hideReader(){
+ buildToken++;
+ document.getElementById('loading').classList.add('hidden');
+ document.getElementById('reader').classList.add('hidden');
+ document.body.style.overflow='';
+ if(document.fullscreenElement) document.exitFullscreen?.();
+}
+
+function showLibrary(){
+ closeModal();
+ closeReader();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function toggleFullscreen(){
+ const reader=document.getElementById('reader');
+ if(!document.fullscreenElement){
+  reader.requestFullscreen?.();
+ }else{
+  document.exitFullscreen?.();
+ }
+}
+
+document.addEventListener('keydown',e=>{
+ if(!document.getElementById('dialog').classList.contains('hidden')){
+  if(e.key==='Escape') document.getElementById('dialogCancel').click();
+  return;
+ }
+ if(!modal.classList.contains('hidden')){
+  if(e.key==='Escape') closeModal();
+  return;
+ }
+ if(document.getElementById('reader').classList.contains('hidden')) return;
+ if(e.key==='Escape'){ closeReader(); return; }
+ if(settings.dir==='ttb') return;
+ if(e.key==='ArrowLeft') goLeft();
+ else if(e.key==='ArrowRight') goRight();
+ else if(e.key==='Home') showPage(0);
+ else if(e.key==='End') showPage(pages.length-1);
+});
+
+loadLibrary();
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+ });
+}
+</script>
+</body>
+</html>
+
+{
+  "name": "Panel — Your Image Library",
+  "short_name": "Panel",
+  "description": "Your personal image library and reader.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101014",
+  "theme_color": "#101014",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
+
+PANEL — installable image library app (PWA)
+
+Files: index.html, manifest.webmanifest, sw.js, icons/
+
+To use it on a phone, host this folder over HTTPS (installing and offline
+mode require it; localhost also works for testing). Free options: Netlify
+Drop, GitHub Pages, Cloudflare Pages, Vercel. Then open the URL on the phone:
+  iPhone/iPad (Safari): Share -> Add to Home Screen
+  Android (Chrome):     menu -> Install app / Add to Home screen
+
+Your library is stored on the device (IndexedDB) and works offline.
+If you change any file, bump CACHE in sw.js (e.g. panel-v2) so phones update.
+
+/* Panel service worker: caches the app shell so it opens offline.
+   Bump CACHE when you change any shipped file. */
+const CACHE = 'panel-v1';
+const SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/maskable-512.png',
+  './icons/apple-touch-icon.png'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
+
+  // Pages: try the network (so updates arrive), fall back to the cached copy offline
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req)
+        .then(res => {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put('./index.html', copy));
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Everything else: cache first
+  e.respondWith(
+    caches.match(req).then(hit => hit || fetch(req).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(req, copy));
+      return res;
+    }))
+  );
+});
